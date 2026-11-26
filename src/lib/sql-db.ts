@@ -1,5 +1,3 @@
-import 'server-only'
-
 import mysql, { type Pool, type PoolConnection } from 'mysql2/promise'
 import { createHash, randomBytes } from 'node:crypto'
 import bcrypt from 'bcryptjs'

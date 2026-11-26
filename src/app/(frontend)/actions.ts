@@ -19,7 +19,7 @@ export async function registerStudent(formData: FormData) {
   const email = text(formData, 'email', 160).toLowerCase()
   const password = passwordValue(formData)
   const passwordConfirmation = String(formData.get('passwordConfirmation') ?? '')
-  const matricNumber = text(formData, 'matricNumber', 40).toUpperCase()
+  const matricNumber = text(formData, 'registrationNumber', 80).toUpperCase()
   if (!fullName || !email || !matricNumber) fail('/register', 'Enter your name, registration number, and email.')
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail('/register', 'Enter a valid email address.')
   if (password !== passwordConfirmation) fail('/register', 'Passwords do not match.')
@@ -55,7 +55,7 @@ export async function registerStudent(formData: FormData) {
     }
     fail('/register', 'Account creation failed. Please try again; if this continues, contact the system administrator.')
   }
-  redirect('/login?pending=true')
+  redirect('/login?created=true')
 }
 
 export async function login(formData: FormData) {
@@ -63,7 +63,7 @@ export async function login(formData: FormData) {
   const password = passwordValue(formData)
   const portal = text(formData, 'portal', 20) === 'staff' ? 'staff' : 'student'
   const requestedDestination = text(formData, 'destination', 80)
-  const destination = ['/dashboard', '/staff', '/administrator'].includes(requestedDestination) ? requestedDestination : '/dashboard'
+  const destination = ['/dashboard', '/staff'].includes(requestedDestination) ? requestedDestination : '/dashboard'
   if (!email || !password) fail('/login', 'Enter your email and password.')
   let user: Awaited<ReturnType<typeof loginAppUser>> | null = null
   try {
@@ -85,10 +85,6 @@ export async function login(formData: FormData) {
     await logoutAppUser()
     fail('/staff/login', 'This account does not have staff access.')
   }
-  if (destination === '/administrator') {
-    await logoutAppUser()
-    fail('/administrator/login', 'Application administrator tools are not included in this SQL deployment.')
-  }
   if (destination === '/dashboard' && role !== 'student') {
     await logoutAppUser()
     fail('/login', 'Use the staff portal to sign in to a staff account.')
@@ -104,16 +100,6 @@ export async function logout() {
   }
   await logoutAppUser()
   redirect('/')
-}
-
-export async function registerStaff(formData: FormData) {
-  void formData
-  fail('/staff/login', 'Staff accounts are created only through the authorized setup procedure.')
-}
-
-export async function submitApplication(formData: FormData) {
-  void formData
-  fail('/accommodation/apply', 'Accommodation applications are not part of this deployment.')
 }
 
 export async function submitComplaint(formData: FormData) {

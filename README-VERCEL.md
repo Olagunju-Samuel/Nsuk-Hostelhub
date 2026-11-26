@@ -1,45 +1,95 @@
-# NSUK HostelHub — Vercel + independent MySQL backend
+# Deploy NSUK HostelHub to Vercel
 
-This deployment uses the existing Next.js website with same-origin Next Route Handlers and Server Actions. It does **not** use Vite or the former Figma-managed Payload data for student accounts and hostel complaints. The new SQL schema is in `migrations/001_create_hostelhub.sql`.
+The app is a Next.js 16 application with a separate MySQL database. Vercel runs
+the web app and its server routes; it does not provide or start this MySQL
+server. Create a hosted MySQL database with a TLS connection endpoint, then
+connect it to Vercel with server-only environment variables.
 
-## Local database setup
+## 1. Create the MySQL database
 
-1. Create a MySQL 8 database/user with permission to create tables (or run the migration with a database administrator).
-2. Copy `.env.example` to `.env.local` and enter the server-side MySQL host, port, user, password, and database name. Do not use any `NEXT_PUBLIC_` or `VITE_` prefix for secrets.
-3. Run `mysql -h "$DB_HOST" -P "${DB_PORT:-3306}" -u "$DB_USER" -p < migrations/001_create_hostelhub.sql` from a shell with those variables exported, or import the migration with MySQL Workbench.
-4. Install a TypeScript runner for the staff provisioning script if needed (`pnpm add -D tsx`), set `STAFF_SETUP_SECRET`, then provision an initial staff account using the command in the section below.
-5. Run `pnpm dev` and verify `http://localhost:3000/api/health` reports `{ "status": "ok", "database": "connected" }`.
+Choose a managed MySQL provider that accepts connections from Vercel Functions
+over TLS. Create a production database and an application user with access to
+that database. Keep the database in a region near the app's Vercel Function
+region (`iad1`, set in `vercel.json`). If you use Preview deployments, create a
+separate preview database so previews cannot change production data.
 
-The migration creates the schema if it does not exist and uses `CREATE TABLE IF NOT EXISTS` plus a migration ledger. It does not erase existing records.
+Run `migrations/001_create_hostelhub.sql` once against the database using the
+provider's SQL console or a trusted local MySQL client. The migration creates
+the app tables and is safe to re-run. Database provisioning and migration are
+separate: Vercel does not run SQL migrations during deployment.
 
-## Vercel deployment
+## 2. Import the project into Vercel
 
-1. Push the project to a Git provider and import it into Vercel. Framework preset: **Next.js**. The build command is `pnpm build`.
-2. In Vercel Project → Settings → Environment Variables, add `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, and `DB_SSL=true` for Development/Preview/Production as appropriate. Add `STAFF_SETUP_SECRET` only to an authorized maintenance environment used for account setup.
-3. Allow the Vercel production and preview outbound connections at the MySQL provider firewall. Use the provider's TLS hostname and CA-compatible SSL configuration. Do not expose MySQL to arbitrary public clients.
-4. Deploy, then check `/api/health`. It reports missing server environment variable names, missing schema tables, or database connectivity failures without returning secret values.
-5. Run the SQL migration against the hosted database from an authorized workstation or provider SQL console, then redeploy if needed.
+Push the repository to GitHub, GitLab, or Bitbucket, then import it from the
+Vercel dashboard. Use the **Next.js** framework preset, the repository root as
+the Root Directory, and `pnpm build` as the Build Command. Vercel detects the
+existing `pnpm-lock.yaml` for installation. Select Node.js **24.x** under
+Project Settings → Build and Deployment; the `package.json` engine requires
+Node 24.22.3 or newer within the 24.x line.
 
-## Create authorized staff
+## 3. Add environment variables
 
-Never add a public staff registration route. Use an authorized private workstation with the `DB_*` settings and `STAFF_SETUP_SECRET` configured. Run:
+In Vercel, open Project → Settings → Environment Variables. Add these variables
+to Production, and add the corresponding values to Preview and Development if
+you use those environments:
 
-`pnpm exec tsx api/scripts/create-staff.ts "Hostel Manager" manager@example.edu "Use-a-long-unique-password" "$STAFF_SETUP_SECRET"`
+| Name | Value |
+| --- | --- |
+| `DB_HOST` | MySQL provider's TLS hostname |
+| `DB_PORT` | Provider's MySQL port, usually `3306` |
+| `DB_USER` | App database username |
+| `DB_PASSWORD` | App database password |
+| `DB_NAME` | Database name |
+| `DB_SSL` | `true` |
+| `DB_POOL_SIZE` | `3` (default; increase only if needed and your database allows it) |
+| `NEXT_PUBLIC_SITE_URL` | The deployed site's public HTTPS URL, for example `https://hostel.example.edu` |
 
-This creates a bcrypt-hashed, active `staff` record and refuses to overwrite an existing email. Use a unique password; never commit it or put it in Vercel client-visible settings. Staff sign in at `/staff/login`.
+Keep database credentials server-side: do not prefix them with `NEXT_PUBLIC_`.
+Do not add `STAFF_SETUP_SECRET` to Vercel; it is only used by the one-time
+staff setup command on an authorized workstation. After saving or changing
+Vercel environment variables, redeploy so the new deployment receives them.
 
-## API endpoints
+## 4. Check the deployment
 
-- `POST /api/auth/register` — student signup
-- `POST /api/auth/login` — role-specific student/staff login (`portal: "staff"` for staff)
-- `GET /api/auth/me` — current SQL-backed session
-- `POST /api/auth/logout` — revoke current session
-- `GET|POST /api/student/complaints` — own complaints / submit complaint
-- `GET|PATCH /api/staff/complaints` — staff-only complaint list/filter and transactional response/status update (`?id=...` for PATCH)
-- `GET /api/health` — database reachability check
+After the deployment is ready, open `/api/health`. A configured database with
+the migration applied returns `{"status":"ok","database":"connected"}`.
+The endpoint returns a non-200 status and a safe diagnostic if configuration,
+connectivity, or schema is missing. Check Vercel Function logs for connection
+errors; never put secrets in logs or chat.
 
-Sessions are opaque random tokens; only SHA-256 token hashes are persisted in the sessions table. Cookies are HttpOnly, SameSite=Lax, and Secure in production. All SQL values are parameterized.
+Before inviting users, test student registration and login, complaint
+submission, and staff complaint updates against the deployed site. Verify
+database backups and retention in the database provider.
 
-## Current limitations / required follow-through
+## Create the first staff account
 
-This source project was originally a Next.js + Payload + Figma Make app, not Vite. Existing accommodation, Payload Admin, globals, and other administrative workflows are outside the SQL complaint schema. Payload-specific frontend routes and config are still present, so the complete Payload-to-MySQL removal has not yet been finished; do not treat the hosted app as fully deployed until that cleanup is implemented and the build succeeds without Figma environment variables. Database connectivity also cannot be confirmed until a real MySQL provider and credentials have been configured. Never create dummy secrets to make builds pass.
+Run this from a trusted workstation that has Node.js 24, project dependencies,
+network access to the database, and the production `DB_*` values configured in
+its local environment. Set a separate `STAFF_SETUP_SECRET` in that workstation
+environment, then run:
+
+```bash
+pnpm create:staff "Hostel Manager" manager@example.edu
+```
+
+The script prompts for the setup secret and a new staff password without
+echoing either. It refuses to overwrite an existing account. Keep this secret
+and staff password out of source control and Vercel client-visible settings.
+
+## Local development
+
+Copy `.env.example` to `.env.local`, fill in development database credentials,
+and run the migration against that development database. Then start the app
+with `pnpm dev`. Do not point local development or Preview deployments at the
+production database.
+
+## Deployment boundaries
+
+- Authentication and complaints use the MySQL schema in `migrations/`.
+- Accommodation allocation and the previous Payload admin workflows are not
+  part of this SQL-backed deployment.
+- The database is external to Vercel and must remain available independently
+  for app login and complaint routes to work.
+- The app opens a small MySQL pool per warm server process. Confirm your chosen
+  database can handle the total connections as Vercel scales; use the provider's
+  compatible connection pooling option if needed.

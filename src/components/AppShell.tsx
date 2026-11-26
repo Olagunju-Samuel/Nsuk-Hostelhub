@@ -5,12 +5,8 @@ import { Brand } from './Brand'
 
 const studentLinks = [
   ['/dashboard', 'Overview'],
-  ['/accommodation/apply', 'Apply for hostel'],
-  ['/applications', 'My applications'],
-  ['/allocation', 'My allocated hostel'],
   ['/complaints/new', 'Submit complaint'],
   ['/complaints', 'My complaints'],
-  ['/notifications', 'Notifications'],
   ['/profile', 'Profile'],
 ] as const
 
@@ -21,14 +17,12 @@ export function AppShell({
 }: {
   children: ReactNode
   user: { fullName?: string | null; role?: string | null }
-  area?: 'student' | 'staff' | 'administrator'
+  area?: 'student' | 'staff'
 }) {
   const links =
     area === 'staff'
       ? ([['/staff', 'Staff overview'], ['/staff/complaints', 'Assigned complaints']] as const)
-      : area === 'administrator'
-        ? ([['/administrator', 'System overview'], ['/admin', 'Manage records']] as const)
-        : studentLinks
+      : studentLinks
   return (
     <div className="min-h-screen bg-stone-50 md:grid md:grid-cols-[260px_1fr]">
       <aside className="bg-emerald-950 px-5 py-6 text-white md:min-h-screen">

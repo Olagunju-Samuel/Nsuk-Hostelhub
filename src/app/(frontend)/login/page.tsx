@@ -2,11 +2,11 @@ import Link from 'next/link'
 import { login } from '../actions'
 import { AuthCard } from '@/components/AuthCard'
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; pending?: string }> }) {
-  const { error, pending } = await searchParams
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; created?: string }> }) {
+  const { error, created } = await searchParams
   return (
     <AuthCard eyebrow="Student access" title="Welcome back" description="Sign in with the email and password used for your student account." error={error}>
-      {pending && <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Your registration has been received. Sign-in will be enabled after an authorised administrator verifies your account.</p>}
+      {created && <p className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">Your student account was created. Sign in with your email and password to continue.</p>}
       <form action={login} className="space-y-5">
         <input type="hidden" name="destination" value="/dashboard" />
         <div><label htmlFor="email">Email address</label><input className="mt-2" id="email" name="email" type="email" autoComplete="email" required /></div>

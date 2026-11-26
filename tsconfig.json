@@ -15,34 +15,18 @@
     "incremental": true,
     "plugins": [{ "name": "next" }],
     "paths": {
-      "@/*": ["./src/*"],
-      "@payload-config": ["./src/payload.config.ts"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
     "next-env.d.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "src/app/(frontend)/actions.ts",
-    "src/app/(frontend)/layout.tsx",
-    "src/app/(frontend)/page.tsx",
-    "src/app/(frontend)/login/page.tsx",
-    "src/app/(frontend)/register/page.tsx",
-    "src/app/(frontend)/staff/login/page.tsx",
-    "src/app/(frontend)/staff/page.tsx",
-    "src/app/(frontend)/staff/complaints/page.tsx",
-    "src/app/(frontend)/dashboard/page.tsx",
-    "src/app/(frontend)/complaints/page.tsx",
-    "src/app/(frontend)/complaints/new/page.tsx",
-    "src/app/(frontend)/profile/page.tsx",
-    "src/app/(frontend)/password-recovery/page.tsx",
-    "src/app/(frontend)/hostel-information/page.tsx",
-    "src/app/(frontend)/not-found.tsx",
-    "src/app/api/**/*.ts",
-    "src/lib/app-auth.ts",
-    "src/lib/sql-db.ts",
-    "api/**/*.ts",
-    "tests/**/*.ts"
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "vitest.config.ts"
   ],
   "exclude": ["node_modules"]
 }
