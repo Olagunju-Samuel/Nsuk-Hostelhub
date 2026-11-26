@@ -1,0 +1,11 @@
+{
+  "title": "Nsuk HostelHub",
+  "description": "NSUK students apply for hostel accommodation and track complaints, while staff and administrators manage applications, facilities, bed allocations, and resolutions.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
